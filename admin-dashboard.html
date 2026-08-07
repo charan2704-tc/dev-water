@@ -1,0 +1,491 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Admin Dashboard &mdash; DEV Water Technologies</title>
+<link rel="stylesheet" href="css/style.css" />
+<style>
+  .dash-top {
+    background: linear-gradient(135deg, var(--primary-dark), var(--primary), var(--primary-light));
+    padding: 18px 0;
+    box-shadow: 0 4px 18px rgba(11,31,51,.25);
+  }
+  .dash-top .inner { display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap; }
+  .dash-top img { height: 64px; }
+  .dash-top h1 { color: #fff; font-size: 1.3rem; margin: 0; }
+  .dash-top .actions { display: flex; gap: 10px; }
+  .dash-top .btn-muted { background: rgba(255,255,255,.14); color: #fff; }
+  .dash-top .btn-muted:hover { background: rgba(255,255,255,.24); color: #fff; }
+  .wrap { max-width: 1100px; margin: 0 auto; padding: 30px 20px 80px; }
+  .card {
+    background: #fff; border: 1px solid var(--gray-light);
+    border-radius: var(--radius); box-shadow: var(--shadow); padding: 24px 28px; margin-bottom: 24px;
+  }
+  .card h2 { font-size: 1.15rem; margin: 0 0 14px; }
+  .grid-form { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 14px; }
+  .grid-form .full { grid-column: 1 / -1; }
+  .drop { border: 2px dashed rgba(14,79,120,.4); border-radius: 12px; padding: 20px; text-align: center; cursor: pointer; color: var(--primary); font-weight: 600; transition: border-color .2s; }
+  .drop:hover { border-color: var(--accent); }
+  .drop small { display: block; color: #5b6b78; font-weight: 400; margin-top: 4px; }
+  .preview-grid { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 12px; }
+  .preview-grid img { width: 90px; height: 68px; object-fit: cover; border-radius: 8px; border: 1px solid var(--gray-light); }
+  .toolbar { display: flex; gap: 12px; flex-wrap: wrap; margin-bottom: 18px; }
+  .toolbar input[type="text"], .toolbar select { padding: 10px 14px; border: 1px solid var(--gray-light); border-radius: 10px; font: inherit; }
+  .toolbar input[type="text"] { flex: 1; min-width: 200px; }
+  .proj-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 18px; }
+  .proj-card { background: #fff; border: 1px solid var(--gray-light); border-radius: var(--radius); overflow: hidden; box-shadow: var(--shadow); display: flex; flex-direction: column; }
+  .proj-card .thumb { position: relative; aspect-ratio: 4/3; overflow: hidden; background: #eef2f5; }
+  .proj-card .thumb img { width: 100%; height: 100%; object-fit: cover; display: block; }
+  .proj-card .body { padding: 14px 16px; flex: 1; display: flex; flex-direction: column; }
+  .proj-card h3 { margin: 0 0 6px; font-size: 1rem; }
+  .proj-card .desc { color: #5b6b78; font-size: .85rem; flex: 1; margin: 0 0 10px; }
+  .proj-card .meta { font-size: .78rem; color: #7a8794; margin-bottom: 10px; }
+  .badge { display: inline-block; background: rgba(14,79,120,.1); color: var(--primary); border-radius: 20px; padding: 3px 12px; font-size: .75rem; font-weight: 600; margin-bottom: 8px; }
+  .pub-chip { display: inline-block; border-radius: 20px; padding: 2px 10px; font-size: .7rem; font-weight: 700; margin-right: 6px; }
+  .pub-chip.on { background: #e8f5e9; color: #1b5e20; }
+  .pub-chip.off { background: #fdecea; color: #b3261e; }
+  .proj-card .row { display: flex; gap: 8px; }
+  .proj-card .btn-sm { padding: 7px 14px; font-size: .8rem; }
+  .btn-del { background: #b3261e; color: #fff; }
+  .btn-del:hover { background: #8f1e17; color: #fff; }
+  .btn-muted { background: #eef2f5; color: var(--primary); }
+  .empty { text-align: center; color: #5b6b78; padding: 40px 0; }
+  .msg { display: none; border-radius: 10px; padding: 12px 16px; margin-bottom: 16px; font-weight: 600; }
+  .msg.ok { display: block; background: #e8f5e9; color: #1b5e20; border: 1px solid #a5d6a7; }
+  .msg.err { display: block; background: #fdecea; color: #b3261e; border: 1px solid #f5c6c2; }
+  /* Modal */
+  .modal { display: none; position: fixed; inset: 0; background: rgba(11,31,51,.55); z-index: 999; align-items: center; justify-content: center; padding: 20px; }
+  .modal.show { display: flex; }
+  .modal-box { background: #fff; border-radius: var(--radius); max-width: 520px; width: 100%; padding: 26px 30px; max-height: 92vh; overflow-y: auto; }
+  .modal-box h2 { margin-top: 0; }
+  .modal-box img { width: 100%; aspect-ratio: 16/9; object-fit: cover; border-radius: 10px; margin-bottom: 14px; border: 1px solid var(--gray-light); }
+  @media (max-width: 640px) { .grid-form { grid-template-columns: 1fr; } }
+  .testi-list { display: grid; gap: 14px; }
+  .testi-box { border: 1px solid var(--gray-light); border-radius: 12px; padding: 16px 18px; }
+  .testi-top { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; margin-bottom: 8px; }
+  .testi-stars { color: var(--accent); letter-spacing: 2px; }
+  .testi-msg { margin: 0 0 8px; color: #33424f; font-size: .92rem; line-height: 1.5; }
+  .testi-name { font-weight: 700; font-size: .9rem; }
+  .testi-co { color: #7a8794; font-size: .8rem; }
+  .testi-actions { display: flex; gap: 8px; margin-top: 10px; }
+</style>
+</head>
+<body>
+<div class="dash-top">
+  <div class="inner" style="max-width:1100px;margin:0 auto;padding:0 20px;">
+    <div style="display:flex;align-items:center;gap:14px;">
+      <img src="images/logo-cropped.png" alt="DEV Water Technologies" />
+      <h1>Admin Dashboard</h1>
+    </div>
+    <div class="actions">
+      <a href="projects.html" class="btn btn-muted">View Site</a>
+      <button type="button" class="btn btn-primary" id="logoutBtn">Logout</button>
+    </div>
+  </div>
+</div>
+
+<div class="wrap">
+
+  <div class="msg" id="msg"></div>
+
+  <!-- Upload -->
+  <div class="card">
+    <h2>Upload Project Photos</h2>
+    <form id="uploadForm">
+      <div class="grid-form">
+        <div><label class="form-group" style="display:block;margin:0 0 14px;"><span style="font-weight:600;font-size:.92rem;display:block;margin-bottom:6px;">Project title</span><input type="text" name="title" required style="width:100%;" /></label></div>
+        <div><label class="form-group" style="display:block;margin:0 0 14px;"><span style="font-weight:600;font-size:.92rem;display:block;margin-bottom:6px;">Category</span><input type="text" name="category" placeholder="e.g. DWTP, RO, STP" style="width:100%;" /></label></div>
+        <div class="full"><label class="form-group" style="display:block;margin:0 0 14px;"><span style="font-weight:600;font-size:.92rem;display:block;margin-bottom:6px;">Description (optional)</span><textarea name="description" rows="2" style="width:100%;"></textarea></label></div>
+      </div>
+      <label class="drop" for="fileInput">
+        &#128247; Click to choose photos (select multiple)<br />
+        <small>JPG, PNG, WEBP or GIF &mdash; up to 10 at once</small>
+      </label>
+      <input type="file" id="fileInput" name="images" accept="image/*" multiple style="display:none;" />
+      <div class="preview-grid" id="previewGrid"></div>
+      <button type="submit" class="btn btn-primary" id="uploadBtn" style="margin-top:16px;">Upload Photos</button>
+    </form>
+  </div>
+
+  <!-- List / manage -->
+  <div class="card">
+    <h2>Manage Projects</h2>
+    <div class="toolbar">
+      <input type="text" id="searchBox" placeholder="Search by title or description\u2026" />
+      <select id="categoryFilter"><option value="">All categories</option></select>
+    </div>
+    <div class="proj-grid" id="projGrid"></div>
+    <div class="empty" id="emptyMsg" style="display:none;">No projects found.</div>
+  </div>
+
+  <!-- Testimonials -->
+  <div class="card">
+    <h2>Testimonials</h2>
+    <form id="testiForm">
+      <div class="grid-form">
+        <div><label class="form-group" style="display:block;margin:0 0 14px;"><span style="font-weight:600;font-size:.92rem;display:block;margin-bottom:6px;">Customer name</span><input type="text" name="name" required style="width:100%;" /></label></div>
+        <div><label class="form-group" style="display:block;margin:0 0 14px;"><span style="font-weight:600;font-size:.92rem;display:block;margin-bottom:6px;">Company / Role</span><input type="text" name="company" style="width:100%;" /></label></div>
+        <div><label class="form-group" style="display:block;margin:0 0 14px;"><span style="font-weight:600;font-size:.92rem;display:block;margin-bottom:6px;">Rating</span><select name="rating" style="width:100%;padding:10px;border:1px solid var(--gray-light);border-radius:10px;font:inherit;">
+          <option value="5">5 &#9733;</option><option value="4">4 &#9733;</option><option value="3">3 &#9733;</option><option value="2">2 &#9733;</option><option value="1">1 &#9733;</option>
+        </select></label></div>
+        <div class="full"><label class="form-group" style="display:block;margin:0 0 14px;"><span style="font-weight:600;font-size:.92rem;display:block;margin-bottom:6px;">Testimonial message</span><textarea name="message" rows="3" required style="width:100%;"></textarea></label></div>
+      </div>
+      <button type="submit" class="btn btn-primary">Add Testimonial</button>
+    </form>
+    <div style="height:14px;"></div>
+    <div class="testi-list" id="testiList"></div>
+  </div>
+
+  <!-- Change password -->
+  <div class="card">
+    <h2>Security</h2>
+    <form id="pwForm" autocomplete="off" style="max-width:520px;">
+      <div class="form-group"><label>Current password</label><input type="password" name="current" required autocomplete="current-password" /></div>
+      <div class="form-group"><label>New password (min 6 characters)</label><input type="password" name="next" required autocomplete="new-password" /></div>
+      <div class="form-group"><label>Confirm new password</label><input type="password" name="confirm" required autocomplete="new-password" /></div>
+      <button type="submit" class="btn btn-primary">Change Password</button>
+    </form>
+  </div>
+
+</div>
+
+<!-- Edit modal -->
+<div class="modal" id="editModal">
+  <div class="modal-box">
+    <h2>Edit Project</h2>
+    <img id="editImg" src="" alt="Current image" />
+    <form id="editForm">
+      <input type="hidden" id="editId" />
+      <div class="form-group"><label>Project title</label><input type="text" name="title" id="editTitle" required /></div>
+      <div class="form-group"><label>Category</label><input type="text" name="category" id="editCategory" /></div>
+      <div class="form-group"><label>Description</label><textarea name="description" id="editDescription" rows="3"></textarea></div>
+      <div class="form-group"><label>Replace image (optional)</label><input type="file" name="image" id="editImage" accept="image/*" /></div>
+      <div style="display:flex;gap:10px;justify-content:flex-end;">
+        <button type="button" class="btn btn-muted" id="editCancel">Cancel</button>
+        <button type="submit" class="btn btn-primary" id="editSave">Save Changes</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<script>
+(function () {
+  var grid = document.getElementById('projGrid');
+  var empty = document.getElementById('emptyMsg');
+  var msg = document.getElementById('msg');
+  var searchBox = document.getElementById('searchBox');
+  var categoryFilter = document.getElementById('categoryFilter');
+  var editModal = document.getElementById('editModal');
+  var previewGrid = document.getElementById('previewGrid');
+
+  function showMsg(text, ok) {
+    msg.textContent = text;
+    msg.className = 'msg ' + (ok ? 'ok' : 'err');
+    setTimeout(function () { msg.className = 'msg'; }, 6000);
+  }
+
+  function fmtDate(s) {
+    if (!s) return '';
+    var d = new Date(s);
+    return d.toLocaleDateString(undefined, { year: 'numeric', month: 'short', day: 'numeric' });
+  }
+
+  function esc(s) {
+    var d = document.createElement('div');
+    d.textContent = s == null ? '' : String(s);
+    return d.innerHTML;
+  }
+
+  var currentProjects = [];
+
+  function render(projects) {
+    currentProjects = projects;
+    grid.innerHTML = '';
+    if (!projects.length) { empty.style.display = 'block'; return; }
+    empty.style.display = 'none';
+    projects.forEach(function (p) {
+      var card = document.createElement('div');
+      card.className = 'proj-card';
+      card.innerHTML =
+        '<div class="thumb"><img src="' + esc(p.image_path) + '" alt="' + esc(p.title) + '" loading="lazy" /></div>' +
+        '<div class="body">' +
+        (p.category ? '<span class="badge">' + esc(p.category) + '</span>' : '') +
+        '<h3>' + esc(p.title) + '</h3>' +
+        (p.description ? '<p class="desc">' + esc(p.description) + '</p>' : '<p class="desc" style="opacity:.5;">No description</p>') +
+        '<div class="meta">' + (p.published ? '<span class="pub-chip on">Published</span>' : '<span class="pub-chip off">Draft</span>') + ' Uploaded: ' + fmtDate(p.created_at) + '</div>' +
+        '<div class="row">' +
+        '<button type="button" class="btn btn-sm ' + (p.published ? 'btn-muted' : 'btn-primary') + '" data-pub="' + p.id + '" data-state="' + (p.published ? '1' : '0') + '">' + (p.published ? 'Unpublish' : 'Publish') + '</button>' +
+        '<button type="button" class="btn btn-muted btn-sm" data-edit="' + p.id + '">Edit</button>' +
+        '<button type="button" class="btn btn-del btn-sm" data-del="' + p.id + '">Delete</button>' +
+        '</div></div>';
+      grid.appendChild(card);
+    });
+    grid.querySelectorAll('[data-edit]').forEach(function (b) {
+      b.addEventListener('click', function () { openEdit(Number(b.getAttribute('data-edit'))); });
+    });
+    grid.querySelectorAll('[data-del]').forEach(function (b) {
+      b.addEventListener('click', function () { delProject(Number(b.getAttribute('data-del'))); });
+    });
+    grid.querySelectorAll('[data-pub]').forEach(function (b) {
+      b.addEventListener('click', function () { togglePublish(Number(b.getAttribute('data-pub')), b.getAttribute('data-state') === '1'); });
+    });
+  }
+
+  function togglePublish(id, currentlyPublished) {
+    var p = currentProjects.find(function (x) { return x.id === id; });
+    if (!p) return;
+    var fd = new FormData();
+    fd.append('title', p.title || 'Untitled');
+    fd.append('published', currentlyPublished ? '0' : '1');
+    fetch('/api/projects/' + id, { method: 'PUT', body: fd })
+      .then(function (r) { return r.json(); })
+      .then(function (d) {
+        if (d.ok) {
+          showMsg(d.message, true);
+          currentProjects = d.projects;
+          render(d.projects);
+        } else { showMsg(d.error || 'Action failed.', false); }
+      })
+      .catch(function () { showMsg('Action failed.', false); });
+  }
+
+  function loadProjects() {
+    var q = encodeURIComponent(searchBox.value.trim());
+    var c = encodeURIComponent(categoryFilter.value);
+    fetch('/api/admin/projects?q=' + q + '&category=' + c, { cache: 'no-store' })
+      .then(function (r) { return r.json(); })
+      .then(function (d) { render(d.projects || []); })
+      .catch(function () { render([]); });
+  }
+
+  function loadCategories() {
+    fetch('/api/projects/categories', { cache: 'no-store' })
+      .then(function (r) { return r.json(); })
+      .then(function (d) {
+        var cur = categoryFilter.value;
+        categoryFilter.innerHTML = '<option value="">All categories</option>';
+        (d.categories || []).forEach(function (c) {
+          var o = document.createElement('option');
+          o.value = c; o.textContent = c;
+          categoryFilter.appendChild(o);
+        });
+        categoryFilter.value = cur;
+      })
+      .catch(function () {});
+  }
+
+  // Preview
+  document.getElementById('fileInput').addEventListener('change', function () {
+    previewGrid.innerHTML = '';
+    Array.from(this.files).forEach(function (f) {
+      var img = document.createElement('img');
+      img.src = URL.createObjectURL(f);
+      previewGrid.appendChild(img);
+    });
+  });
+
+  // Upload
+  document.getElementById('uploadForm').addEventListener('submit', function (e) {
+    e.preventDefault();
+    var files = document.getElementById('fileInput').files;
+    if (!files.length) { showMsg('Choose at least one photo first.', false); return; }
+    var btn = document.getElementById('uploadBtn');
+    btn.disabled = true; btn.textContent = 'Uploading\u2026';
+    var fd = new FormData(this);
+    fetch('/api/projects', { method: 'POST', body: fd })
+      .then(function (r) { return r.json(); })
+      .then(function (d) {
+        if (d.ok) {
+          showMsg(d.message, true);
+          document.getElementById('uploadForm').reset();
+          previewGrid.innerHTML = '';
+          render(d.projects);
+          loadCategories();
+        } else {
+          showMsg(d.error || 'Upload failed.', false);
+        }
+      })
+      .catch(function () { showMsg('Upload failed. Check the server.', false); })
+      .then(function () { btn.disabled = false; btn.textContent = 'Upload Photos'; });
+  });
+
+  // Edit
+  function openEdit(id) {
+    var p = currentProjects.find(function (x) { return x.id === id; });
+    if (!p) return;
+    document.getElementById('editId').value = p.id;
+    document.getElementById('editTitle').value = p.title;
+    document.getElementById('editCategory').value = p.category || '';
+    document.getElementById('editDescription').value = p.description || '';
+    document.getElementById('editImage').value = '';
+    document.getElementById('editImg').src = p.image_path;
+    editModal.classList.add('show');
+  }
+  document.getElementById('editCancel').addEventListener('click', function () { editModal.classList.remove('show'); });
+  editModal.addEventListener('click', function (e) { if (e.target === editModal) editModal.classList.remove('show'); });
+
+  document.getElementById('editForm').addEventListener('submit', function (e) {
+    e.preventDefault();
+    var id = document.getElementById('editId').value;
+    var btn = document.getElementById('editSave');
+    btn.disabled = true; btn.textContent = 'Saving\u2026';
+    var fd = new FormData(this);
+    fetch('/api/projects/' + id, { method: 'PUT', body: fd })
+      .then(function (r) { return r.json(); })
+      .then(function (d) {
+        if (d.ok) {
+          showMsg(d.message, true);
+          editModal.classList.remove('show');
+          currentProjects = d.projects;
+          render(d.projects);
+          loadCategories();
+        } else { showMsg(d.error || 'Save failed.', false); }
+      })
+      .catch(function () { showMsg('Save failed.', false); })
+      .then(function () { btn.disabled = false; btn.textContent = 'Save Changes'; });
+  });
+
+  // Delete
+  function delProject(id) {
+    if (!confirm('Delete this project photo permanently?')) return;
+    fetch('/api/projects/' + id, { method: 'DELETE' })
+      .then(function (r) { return r.json(); })
+      .then(function (d) {
+        if (d.ok) {
+          showMsg(d.message, true);
+          currentProjects = d.projects;
+          render(d.projects);
+          loadCategories();
+        } else { showMsg(d.error || 'Delete failed.', false); }
+      })
+      .catch(function () { showMsg('Delete failed.', false); });
+  }
+
+  // Testimonials
+  var testiList = document.getElementById('testiList');
+
+  function stars(n) {
+    var s = '';
+    for (var i = 0; i < 5; i++) s += i < n ? '&#9733;' : '&#9734;';
+    return s;
+  }
+
+  function renderTestimonials(items) {
+    testiList.innerHTML = '';
+    if (!items.length) {
+      testiList.innerHTML = '<div class="empty">No testimonials yet. Add your first above.</div>';
+      return;
+    }
+    items.forEach(function (t) {
+      var box = document.createElement('div');
+      box.className = 'testi-box';
+      box.innerHTML =
+        '<div class="testi-top">' +
+        '<div><div class="testi-stars">' + stars(t.rating) + '</div>' +
+        '<div class="testi-name">' + esc(t.name) + '</div>' +
+        (t.company ? '<div class="testi-co">' + esc(t.company) + '</div>' : '') + '</div>' +
+        '<span class="pub-chip ' + (t.published ? 'on' : 'off') + '">' + (t.published ? 'Published' : 'Draft') + '</span>' +
+        '</div>' +
+        '<p class="testi-msg">&ldquo;' + esc(t.message) + '&rdquo;</p>' +
+        '<div class="testi-actions">' +
+        '<button type="button" class="btn btn-sm ' + (t.published ? 'btn-muted' : 'btn-primary') + '" data-tpub="' + t.id + '" data-state="' + (t.published ? '1' : '0') + '">' + (t.published ? 'Unpublish' : 'Publish') + '</button>' +
+        '<button type="button" class="btn btn-del btn-sm" data-tdel="' + t.id + '">Delete</button>' +
+        '</div>';
+      testiList.appendChild(box);
+    });
+    testiList.querySelectorAll('[data-tpub]').forEach(function (b) {
+      b.addEventListener('click', function () {
+        var id = Number(b.getAttribute('data-tpub'));
+        var state = b.getAttribute('data-state');
+        fetch('/api/testimonials/' + id, { method: 'PUT', body: 'published=' + (state === '1' ? '0' : '1'), headers: { 'Content-Type': 'application/x-www-form-urlencoded' } })
+          .then(function (r) { return r.json(); })
+          .then(function (d) {
+            if (d.ok) { showMsg(d.message, true); renderTestimonials(d.testimonials); }
+            else { showMsg(d.error || 'Action failed.', false); }
+          })
+          .catch(function () { showMsg('Action failed.', false); });
+      });
+    });
+    testiList.querySelectorAll('[data-tdel]').forEach(function (b) {
+      b.addEventListener('click', function () {
+        if (!confirm('Delete this testimonial?')) return;
+        fetch('/api/testimonials/' + b.getAttribute('data-tdel'), { method: 'DELETE' })
+          .then(function (r) { return r.json(); })
+          .then(function (d) {
+            if (d.ok) { showMsg(d.message, true); renderTestimonials(d.testimonials); }
+            else { showMsg(d.error || 'Delete failed.', false); }
+          })
+          .catch(function () { showMsg('Delete failed.', false); });
+      });
+    });
+  }
+
+  document.getElementById('testiForm').addEventListener('submit', function (e) {
+    e.preventDefault();
+    var fd = new URLSearchParams(new FormData(this)).toString();
+    var btn = this.querySelector('button[type="submit"]');
+    btn.disabled = true; btn.textContent = 'Adding\u2026';
+    fetch('/api/testimonials', {
+      method: 'POST',
+      body: fd,
+      headers: { 'Content-Type': 'application/x-www-form-urlencoded' }
+    })
+      .then(function (r) { return r.json(); })
+      .then(function (d) {
+        if (d.ok) {
+          showMsg(d.message, true);
+          document.getElementById('testiForm').reset();
+          renderTestimonials(d.testimonials);
+        } else { showMsg(d.error || 'Add failed.', false); }
+      })
+      .catch(function () { showMsg('Add failed.', false); })
+      .then(function () { btn.disabled = false; btn.textContent = 'Add Testimonial'; });
+  });
+
+  function loadTestimonials() {
+    fetch('/api/admin/testimonials', { cache: 'no-store' })
+      .then(function (r) { return r.json(); })
+      .then(function (d) { renderTestimonials(d.testimonials || []); })
+      .catch(function () { renderTestimonials([]); });
+  }
+
+  // Change password
+  document.getElementById('pwForm').addEventListener('submit', function (e) {
+    e.preventDefault();
+    var f = this;
+    var cur = f.current.value, nxt = f.next.value, conf = f.confirm.value;
+    if (nxt !== conf) { showMsg('New password and confirmation do not match.', false); return; }
+    var btn = f.querySelector('button[type="submit"]');
+    btn.disabled = true; btn.textContent = 'Saving\u2026';
+    fetch('/api/change-password', {
+      method: 'POST',
+      body: 'current=' + encodeURIComponent(cur) + '&next=' + encodeURIComponent(nxt),
+      headers: { 'Content-Type': 'application/x-www-form-urlencoded' }
+    })
+      .then(function (r) { return r.json(); })
+      .then(function (d) {
+        if (d.ok) { showMsg(d.message, true); f.reset(); }
+        else { showMsg(d.error || 'Change failed.', false); }
+      })
+      .catch(function () { showMsg('Change failed. Check the server.', false); })
+      .then(function () { btn.disabled = false; btn.textContent = 'Change Password'; });
+  });
+
+  // Logout
+  document.getElementById('logoutBtn').addEventListener('click', function () {
+    fetch('/api/logout', { method: 'POST' })
+      .then(function () { window.location.href = 'admin.html'; })
+      .catch(function () { window.location.href = 'admin.html'; });
+  });
+
+  // Load
+  loadProjects();
+  loadCategories();
+  loadTestimonials();
+  searchBox.addEventListener('input', loadProjects);
+  categoryFilter.addEventListener('change', loadProjects);
+})();
+</script>
+</body>
+</html>
